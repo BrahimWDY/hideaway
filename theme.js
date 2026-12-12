@@ -26,3 +26,17 @@
   });
   render();
 })();
+(() => {
+  const button = document.getElementById('demo-button');
+  if (!button) return;
+  const target = document.getElementById('demo-target');
+  const status = document.getElementById('demo-status');
+  let hidden = false;
+  button.addEventListener('click', () => {
+    hidden = !hidden;
+    target.classList.toggle('is-hidden', hidden);
+    target.setAttribute('aria-hidden', String(hidden));
+    button.textContent = hidden ? 'Restaurer ↶' : 'Masquer →';
+    status.textContent = hidden ? 'Élément masqué' : 'Élément sélectionné';
+  });
+})();

@@ -11,3 +11,8 @@ html{overflow-x:hidden}body{overflow-x:clip}
 body:before,body:after{position:fixed}body:after{top:auto;bottom:-320px}body{background-repeat:no-repeat;background-attachment:fixed}
 
 @media(max-width:520px){.demo-chip-row{gap:8px}.demo-chip{padding:7px 11px}}
+
+/* Keep the larger demo cards on independent paint layers during the short fade. */
+.demo-content > .demo-selectable { min-width:0; }
+.demo-content > .demo-selectable.is-snapping { will-change:opacity; transition:none!important; filter:none!important; }
+.demo-content > .demo-article.is-snapping .orb { box-shadow:none; }

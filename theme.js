@@ -102,7 +102,12 @@
     effects.set(el,{auto,cancel:()=>finish(false),finish:()=>finish(true)});
     el.classList.remove('demo-hover'); el.classList.add('is-snapping');
     updateReset(); message(auto?'Masquage en cours…':'Masquage…');
-    const count=Math.max(10,Math.min(28,Math.round(rect.width*rect.height/1600)));
+    // Large cards use a short opacity-only fade and a bounded dust burst.
+    const large=el.matches('.demo-content > .demo-selectable');
+    const duration=large?180:280;
+    const dustDuration=large?200:300;
+    const count=large?8:Math.max(6,Math.min(14,Math.round(rect.width*rect.height/1600)));
+    const dustDelay=large?0:30;
     const fragment=document.createDocumentFragment();
     const colors=['#d99cff','#a65be9','#eee1ff','#bb7bff'];
     for(let i=0;i<count;i++){
@@ -113,24 +118,23 @@
     }
     overlay.insertBefore(fragment,cursor);
     // The card fades gently as a small trail of dust drifts away.
-    const fade=el.animate([
-      {opacity:1,transform:'translate3d(0,0,0) scale(1)'},
-      {opacity:.72,transform:'translate3d(3px,-1px,0) scale(.99)',offset:.28},
-      {opacity:0,transform:'translate3d(12px,-4px,0) scale(.97)'}
-    ],{duration:380,easing:'ease-out',fill:'both'});
+    const fade=el.animate(large?[{opacity:1},{opacity:0}]:[
+      {opacity:1,transform:'translate3d(0,0,0)'},
+      {opacity:0,transform:'translate3d(6px,-2px,0)'}
+    ],{duration,easing:'ease-out',fill:'both'});
     animations.push(fade);
     nodes.forEach((n,i)=>{
-      const dx=random(18,76),dy=random(-34,10),delay=random(0,105);
+      const dx=random(14,48),dy=random(-22,8),delay=random(0,dustDelay);
       const a=n.animate([
         {opacity:0,transform:'translate3d(0,0,0) scale(.75)'},
         {opacity:.95,transform:'translate3d(4px,-2px,0) scale(1)',offset:.18},
         {opacity:0,transform:`translate3d(${dx}px,${dy}px,0) scale(.25)`}
-      ],{duration:420,delay,easing:'ease-out',fill:'both'});
+      ],{duration:dustDuration,delay,easing:'ease-out',fill:'both'});
       animations.push(a);
     });
     // Keep layout stable until the short dust trail is finished.
     Promise.all(animations.map(a=>a.finished)).then(()=>finish(true),()=>{});
-    timer=setTimeout(()=>finish(true),650);
+    timer=setTimeout(()=>finish(true),Math.max(duration,dustDuration+dustDelay)+50);
     return promise;
   }
   function finishHidden(el){

@@ -1,0 +1,42 @@
+name: "💡 Feature Request / Proposer une idée"
+description: "Suggérer une amélioration / Suggest an improvement"
+labels:
+  - "enhancement"
+body:
+  -
+    type: "markdown"
+    attributes:
+      value: "Les demandes sont publiques. Ne partagez aucun mot de passe, donnée personnelle, URL privée, jeton ou capture contenant des informations sensibles. / Issues are public. Do not share passwords, personal data, private URLs, tokens or screenshots containing sensitive information."
+  -
+    type: "textarea"
+    id: "need"
+    attributes:
+      label: "Besoin / Need"
+      description: "Quel problème souhaitez-vous résoudre ? / What problem would you like to solve?"
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "proposal"
+    attributes:
+      label: "Proposition / Proposal"
+      description: "Décrivez la fonctionnalité souhaitée. / Describe the desired feature."
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "details"
+    attributes:
+      label: "Informations complémentaires / Additional context"
+      description: "Exemples ou alternatives, si utiles. / Examples or alternatives, if useful."
+    validations:
+      required: false
+  -
+    type: "checkboxes"
+    id: "privacy"
+    attributes:
+      label: "Confidentialité / Privacy"
+      options:
+        -
+          label: "J'ai retiré toute information sensible de mon message. / I have removed all sensitive information from my report."
+          required: true

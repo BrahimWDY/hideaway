@@ -1,0 +1,43 @@
+name: "❓ Help & Support / Assistance"
+description: "Poser une question sur Hideaway / Ask a question about Hideaway"
+labels:
+  - "question"
+body:
+  -
+    type: "markdown"
+    attributes:
+      value: "Les demandes sont publiques. Ne partagez aucun mot de passe, donnée personnelle, URL privée, jeton ou capture contenant des informations sensibles. / Issues are public. Do not share passwords, personal data, private URLs, tokens or screenshots containing sensitive information."
+  -
+    type: "textarea"
+    id: "question"
+    attributes:
+      label: "Question / Question"
+      description: "Expliquez ce que vous souhaitez faire. / Explain what you would like to do."
+    validations:
+      required: true
+  -
+    type: "textarea"
+    id: "attempts"
+    attributes:
+      label: "Ce que vous avez essayé / What you tried"
+      description: "Décrivez les actions déjà effectuées. / Describe what you have already tried."
+    validations:
+      required: false
+  -
+    type: "input"
+    id: "version"
+    attributes:
+      label: "Version de Hideaway / Hideaway version"
+      description: "Si connue. / If known."
+      placeholder: "1.0.1"
+    validations:
+      required: false
+  -
+    type: "checkboxes"
+    id: "privacy"
+    attributes:
+      label: "Confidentialité / Privacy"
+      options:
+        -
+          label: "J'ai retiré toute information sensible de mon message. / I have removed all sensitive information from my report."
+          required: true

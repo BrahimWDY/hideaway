@@ -46,13 +46,11 @@
   let manual = false, autoID = 0, cursorAnim = null, inView = false;
   const message = s => { status.textContent = s; };
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const clamp = (x, a=0, b=1) => Math.min(b, Math.max(a,x));
   const random = (a,b) => a+Math.random()*(b-a);
   const initial = 'Cliquez sur un élément pour le masquer.';
   const updateReset = () => { reset.disabled = !hidden.size && !effects.size; };
   function restoreElement(el) {
     el.classList.remove('is-hidden-demo','is-snapping','demo-hover');
-    el.style.removeProperty('mask-image'); el.style.removeProperty('mask-size'); el.style.removeProperty('mask-repeat');
     el.removeAttribute('aria-hidden'); el.tabIndex = 0;
     hidden.delete(el);
   }
@@ -77,90 +75,69 @@
     clearEffects(); for (const el of elements) restoreElement(el);
     message(initial); updateReset();
   }
-  // Recreate the DOM's visual appearance as an SVG image, using only local CSS.
-  // No screenshot service, external images, or libraries are involved.
-  function snapshot(el, w, h) {
-    const clone = el.cloneNode(true);
-    const originals=[el,...el.querySelectorAll('*')];
-    const copies=[clone,...clone.querySelectorAll('*')];
-    originals.forEach((node,i)=>{
-      const cs=getComputedStyle(node), copy=copies[i];
-      copy.removeAttribute('id'); copy.removeAttribute('class'); copy.removeAttribute('tabindex'); copy.removeAttribute('role');
-      for(const prop of cs) {
-        if (/^(animation|transition|mask|outline|cursor|pointer-events|content-visibility)/.test(prop)) continue;
-        copy.style.setProperty(prop,cs.getPropertyValue(prop));
-      }
-    });
-    Object.assign(clone.style,{position:'relative',left:'0',top:'0',margin:'0',width:w+'px',height:h+'px',minWidth:'0',maxWidth:'none',minHeight:'0',maxHeight:'none',transform:'none',boxShadow:'none',outline:'none',opacity:'1'});
-    const ns='http://www.w3.org/1999/xhtml';
-    const wrap=document.createElementNS(ns,'div'); wrap.style.cssText=`width:${w}px;height:${h}px;overflow:hidden;`; wrap.append(clone);
-    const xml=new XMLSerializer().serializeToString(wrap);
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`;
-    return new Promise(resolve=>{ const img=new Image(); let settled=false; const finish=v=>{if(!settled){settled=true;resolve(v)}}; img.onload=()=>finish(img); img.onerror=()=>finish(null); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); setTimeout(()=>finish(null),250); });
-  }
+  // A bounded, lightweight effect: only opacity/transform animations.
+  // No DOM snapshots, canvas, image encoding or per-frame JS.
   function dissolve(el, auto=false) {
-    if (hidden.has(el)||effects.has(el)) return Promise.resolve(false);
-    const rect=el.getBoundingClientRect(), w=Math.round(rect.width), h=Math.round(rect.height);
-    const origin=page.getBoundingClientRect();
-    if (!w||!h) return Promise.resolve(false);
-    if (reduced.matches) { finishHidden(el); return Promise.resolve(true); }
-    let raf=0, cancelled=false, canvas, resolveEffect;
-    const promise=new Promise(resolve=>resolveEffect=resolve);
-    const cleanup=()=>{ cancelAnimationFrame(raf); canvas?.remove(); el.classList.remove('is-snapping'); el.style.removeProperty('mask-image'); el.style.removeProperty('mask-size'); el.style.removeProperty('mask-repeat'); effects.delete(el); updateReset(); };
-    const effect={auto,cancel(){cancelled=true;cleanup();resolveEffect(false);}};
-    effects.set(el,effect); updateReset();
-    el.classList.remove('demo-hover'); el.classList.add('is-snapping');
-    const fx=document.createElement('canvas'); canvas=fx; overlay.prepend(fx);
-    const dpr=Math.min(devicePixelRatio||1,2), pw=page.clientWidth, ph=page.clientHeight;
-    fx.width=Math.ceil(pw*dpr); fx.height=Math.ceil(ph*dpr);
-    const ctx=fx.getContext('2d'); if(!ctx){cleanup();finishHidden(el);resolveEffect(true);return promise;}
-    ctx.scale(dpr,dpr);
-    const ox=rect.left-origin.left, oy=rect.top-origin.top;
-    const cell=4, cols=Math.ceil(w/cell), rows=Math.ceil(h/cell);
-    const mask=document.createElement('canvas'); mask.width=cols; mask.height=rows;
-    const mc=mask.getContext('2d');
-    const pieces=[];
-    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-      const px=x*cell,py=y*cell;
-      const start=.07+(1-x/Math.max(1,cols-1))*.65+random(-.09,.09);
-      pieces.push({x,y,px,py,sw:Math.min(cell,w-px),sh:Math.min(cell,h-py),start:clamp(start,0,.8),dx:random(22,112),dy:random(-55,18),size:random(.6,1.3),angle:random(-2,2),spark:Math.random()<.25});
+    if (hidden.has(el) || effects.has(el)) return Promise.resolve(false);
+    // Finish any previous effect before measuring the next target. This keeps
+    // particle positions aligned when the demo layout reflows.
+    for (const effect of [...effects.values()]) effect.finish();
+    const rect=el.getBoundingClientRect(), origin=overlay.getBoundingClientRect();
+    if (!rect.width || !rect.height) return Promise.resolve(false);
+    if (reduced.matches || typeof el.animate !== 'function') {
+      finishHidden(el); return Promise.resolve(true);
     }
-    const dust=pieces.filter(()=>Math.random()<.48);
-    const fallback=getComputedStyle(el).color;
-    el.style.maskSize='100% 100%'; el.style.maskRepeat='no-repeat';
-    mc.fillStyle='#fff';mc.fillRect(0,0,cols,rows);el.style.maskImage=`url(${mask.toDataURL()})`;
-    message(auto?'Masquage en cours…':'Désintégration…');
-    snapshot(el,w,h).then(img=>{
-      if(cancelled)return;
-      const begin=performance.now(); let lastMask=-100;
-      function frame(now){
-        if(cancelled)return;
-        const t=clamp((now-begin)/1350);
-        if(now-lastMask>25||t===1){
-          mc.clearRect(0,0,cols,rows);mc.fillStyle='#fff';
-          for(const q of pieces)if(t<q.start)mc.fillRect(q.x,q.y,1,1);
-          el.style.maskImage=`url(${mask.toDataURL()})`; lastMask=now;
-        }
-        ctx.clearRect(0,0,pw,ph);
-        for(const q of dust){
-          const a=(t-q.start)/.32;if(a<=0||a>=1)continue;
-          const move=Math.pow(a,.8),x=ox+q.px+q.dx*move,y=oy+q.py+q.dy*move+8*a*a;
-          const size=q.size*(1-.65*a); ctx.globalAlpha=Math.pow(1-a,.8);
-          if(img){try{ctx.drawImage(img,q.px,q.py,q.sw,q.sh,x,y,q.sw*size,q.sh*size);}catch{img=null;}}
-          if(!img){ctx.fillStyle=fallback;ctx.fillRect(x,y,Math.max(1,q.sw*size),Math.max(1,q.sh*size));}
-          if(q.spark){ctx.fillStyle='#ce83ff';ctx.globalAlpha=(1-a)*.85;ctx.fillRect(x+4,y-2,1.5,1.5);}
-        }
-        ctx.globalAlpha=1;
-        if(t<1)raf=requestAnimationFrame(frame);
-        else{cleanup();finishHidden(el);resolveEffect(true);}
-      }
-      raf=requestAnimationFrame(frame);
+    const nodes=[], animations=[];
+    let settled=false, timer, resolveEffect;
+    const promise=new Promise(resolve=>{resolveEffect=resolve;});
+    const finish=(commit)=>{
+      if(settled)return;
+      settled=true; clearTimeout(timer);
+      if(commit)finishHidden(el);
+      animations.forEach(a=>a.cancel());
+      nodes.forEach(n=>n.remove());
+      el.classList.remove('is-snapping');
+      effects.delete(el); updateReset(); resolveEffect(commit);
+    };
+    effects.set(el,{auto,cancel:()=>finish(false),finish:()=>finish(true)});
+    el.classList.remove('demo-hover'); el.classList.add('is-snapping');
+    updateReset(); message(auto?'Masquage en cours…':'Masquage…');
+    const count=Math.max(10,Math.min(28,Math.round(rect.width*rect.height/1600)));
+    const fragment=document.createDocumentFragment();
+    const colors=['#d99cff','#a65be9','#eee1ff','#bb7bff'];
+    for(let i=0;i<count;i++){
+      const n=document.createElement('span'); n.className='demo-particle';
+      const size=random(2,5), x=random(.08,.98), y=random(.06,.94);
+      n.style.cssText=`left:${rect.left-origin.left+rect.width*x}px;top:${rect.top-origin.top+rect.height*y}px;width:${size}px;height:${size}px;background:${colors[i%colors.length]}`;
+      fragment.append(n); nodes.push(n);
+    }
+    overlay.insertBefore(fragment,cursor);
+    // The card fades gently as a small trail of dust drifts away.
+    const fade=el.animate([
+      {opacity:1,transform:'translate3d(0,0,0) scale(1)'},
+      {opacity:.72,transform:'translate3d(3px,-1px,0) scale(.99)',offset:.28},
+      {opacity:0,transform:'translate3d(12px,-4px,0) scale(.97)'}
+    ],{duration:380,easing:'ease-out',fill:'both'});
+    animations.push(fade);
+    nodes.forEach((n,i)=>{
+      const dx=random(18,76),dy=random(-34,10),delay=random(0,105);
+      const a=n.animate([
+        {opacity:0,transform:'translate3d(0,0,0) scale(.75)'},
+        {opacity:.95,transform:'translate3d(4px,-2px,0) scale(1)',offset:.18},
+        {opacity:0,transform:`translate3d(${dx}px,${dy}px,0) scale(.25)`}
+      ],{duration:420,delay,easing:'ease-out',fill:'both'});
+      animations.push(a);
     });
+    // Keep layout stable until the short dust trail is finished.
+    Promise.all(animations.map(a=>a.finished)).then(()=>finish(true),()=>{});
+    timer=setTimeout(()=>finish(true),650);
     return promise;
   }
   function finishHidden(el){
-    if(document.activeElement===el)reset.focus({preventScroll:true});
-    el.classList.add('is-hidden-demo');el.setAttribute('aria-hidden','true');el.tabIndex=-1;hidden.add(el);
+    const focused=document.activeElement===el;
+    hidden.add(el); updateReset();
+    if(focused)reset.focus({preventScroll:true});
+    el.classList.add('is-hidden-demo');el.setAttribute('aria-hidden','true');el.tabIndex=-1;
     message(`${el.dataset.demoLabel} : élément masqué.`); updateReset();
     if(hidden.size===elements.length)message('Tous les éléments sont masqués. Restaurez-les pour recommencer.');
   }
@@ -201,6 +178,7 @@
   document.getElementById('demo-start')?.addEventListener('click',()=>{stopAuto({restore:true});resetAll();});
   const observer=new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;if(manual)return;if(inView&&!document.hidden&&!reduced.matches)guide();else pauseGuide();},{threshold:.35});observer.observe(area);
   document.addEventListener('visibilitychange',()=>{if(manual)return;if(document.hidden)pauseGuide();else if(inView&&!reduced.matches)guide();});
-  reduced.addEventListener('change',()=>{if(reduced.matches)pauseGuide();else if(inView&&!manual&&!document.hidden)guide();});
+  reduced.addEventListener('change',()=>{if(reduced.matches){if(manual){for(const e of [...effects.values()])e.finish();}else pauseGuide();}else if(inView&&!manual&&!document.hidden)guide();});
+  window.addEventListener('resize',()=>{if(manual){for(const e of [...effects.values()])e.finish();}else if(inView&&!document.hidden&&!reduced.matches){pauseGuide();guide();}},{passive:true});
   updateReset();
 })();

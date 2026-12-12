@@ -1,33 +1,28 @@
 (() => {
   'use strict';
+  const root = document.documentElement;
   const key = 'hideaway-site-theme';
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
-  const valid = value => ['system', 'light', 'dark'].includes(value) ? value : 'system';
-  let choice = 'system';
-  try { choice = valid(localStorage.getItem(key)); } catch (_) {}
+  const media = matchMedia('(prefers-color-scheme: dark)');
+  const normalize = value => ['light', 'dark', 'system'].includes(value) ? value : 'system';
+  let choice = normalize(root.dataset.themeChoice);
+  const controls = [...document.querySelectorAll('[data-theme-choice]')].filter(el => el.tagName === 'BUTTON');
   function render() {
-    const dark = choice === 'dark' || (choice === 'system' && media.matches);
-    if (choice === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = choice;
-    const icon = document.querySelector('link[rel="icon"]');
-    if (icon) icon.href = dark ? 'icon-light.png' : 'icon-dark.png';
-    document.querySelectorAll('[data-theme-choice]').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.themeChoice === choice));
-    });
+    const resolved = choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+    root.dataset.theme = resolved;
+    root.dataset.themeChoice = choice;
+    const icon = document.getElementById('site-icon');
+    if (icon) icon.setAttribute('href', resolved === 'dark' ? 'icon-light.png' : 'icon-dark.png');
+    controls.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === choice)));
   }
-  render();
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-theme-choice]').forEach(button => {
-      button.addEventListener('click', () => {
-        choice = valid(button.dataset.themeChoice);
-        try { localStorage.setItem(key, choice); } catch (_) {}
-        render();
-      });
-    });
+  controls.forEach(button => button.addEventListener('click', () => {
+    choice = normalize(button.dataset.themeChoice);
+    try { localStorage.setItem(key, choice); } catch {}
     render();
-  });
-  media.addEventListener('change', render);
+  }));
+  if (media.addEventListener) media.addEventListener('change', render);
+  else media.addListener(render);
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) { choice = valid(event.newValue); render(); }
+    if (event.key === key || event.key === null) { choice = normalize(event.newValue); render(); }
   });
+  render();
 })();

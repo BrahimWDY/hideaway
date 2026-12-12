@@ -33,12 +33,12 @@ Hideaway is a Chrome extension that lets you hide unwanted visual elements on we
 
 <div align="center">
   <p>
-    <img src="./assets/readme/en-dark.jpg" width="48%" alt="Hideaway dark mode">
-    <img src="./assets/readme/en-light.jpg" width="48%" alt="Hideaway light mode">
+    <img src="./en-dark.jpg" width="48%" alt="Hideaway dark mode">
+    <img src="./en-light.jpg" width="48%" alt="Hideaway light mode">
   </p>
   <p>
-    <img src="./assets/readme/en-results.jpg" width="48%" alt="Instant results">
-    <img src="./assets/readme/en-control.jpg" width="48%" alt="Manage hidden elements">
+    <img src="./en-results.jpg" width="48%" alt="Instant results">
+    <img src="./en-control.jpg" width="48%" alt="Manage hidden elements">
   </p>
 </div>
 
@@ -83,12 +83,12 @@ Hideaway est une extension Chrome qui permet de masquer les éléments visuels i
 
 <div align="center">
   <p>
-    <img src="./assets/readme/fr-dark.jpg" width="48%" alt="Hideaway en mode sombre">
-    <img src="./assets/readme/fr-light.jpg" width="48%" alt="Hideaway en mode clair">
+    <img src="./fr-dark.jpg" width="48%" alt="Hideaway en mode sombre">
+    <img src="./fr-light.jpg" width="48%" alt="Hideaway en mode clair">
   </p>
   <p>
-    <img src="./assets/readme/fr-results.jpg" width="48%" alt="Un résultat immédiat">
-    <img src="./assets/readme/fr-control.jpg" width="48%" alt="Gestion des éléments masqués">
+    <img src="./fr-results.jpg" width="48%" alt="Un résultat immédiat">
+    <img src="./fr-control.jpg" width="48%" alt="Gestion des éléments masqués">
   </p>
 </div>
 
